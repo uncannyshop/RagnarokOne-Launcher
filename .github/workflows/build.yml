@@ -1,0 +1,39 @@
+name: Build Ragnarok One Launcher
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile RagnarokOne.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /optimize+ /target:winexe `
+            /out:"build\RagnarokOne.exe" `
+            /win32icon:"RagnarokOne.ico" `
+            "RagnarokOne.cs"
+          Copy-Item "banner.jpg" "build\banner.jpg" -Force
+          Get-FileHash "build\RagnarokOne.exe" -Algorithm SHA256
+
+      - name: Upload unsigned build artifact
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: RagnarokOne-Launcher-unsigned
+          path: |
+            build\RagnarokOne.exe
+            build\banner.jpg
+          retention-days: 30
